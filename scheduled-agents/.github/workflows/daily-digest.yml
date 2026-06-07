@@ -1,0 +1,38 @@
+name: Daily HN Digest (Claude Agent)
+
+on:
+  schedule:
+    # Runs every day at 08:00 UTC
+    - cron: "0 8 * * *"
+  workflow_dispatch:  # allow manual trigger
+
+jobs:
+  run-agent:
+    name: Run HackerNews Digest Agent
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r scheduled-agents/requirements.txt
+
+      - name: Run data processor agent
+        working-directory: scheduled-agents/agents
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python data_processor.py hn
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hn-digest-${{ github.run_id }}
+          path: scheduled-agents/agents/outputs/
+          retention-days: 30

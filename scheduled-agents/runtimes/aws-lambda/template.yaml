@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Scheduled Claude Agent Routines on AWS Lambda + EventBridge
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 300
+    MemorySize: 512
+    Environment:
+      Variables:
+        ANTHROPIC_API_KEY: !Sub "{{resolve:ssm:/claude-agents/anthropic-api-key}}"
+
+Resources:
+  # ── HN Digest — daily at 08:00 UTC ──────────────────────────────────────────
+  HNDigestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: claude-hn-digest
+      Handler: lambda_function.handler
+      CodeUri: .
+      Events:
+        DailySchedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: "cron(0 8 * * ? *)"
+            Input: '{"agent": "hn_digest"}'
+
+  # ── Repo Health — every Monday at 09:00 UTC ──────────────────────────────────
+  RepoHealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: claude-repo-health
+      Handler: lambda_function.handler
+      CodeUri: .
+      Events:
+        WeeklySchedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: "cron(0 9 ? * MON *)"
+            Input: '{"agent": "gh_health", "owner": "anthropics", "repo": "anthropic-sdk-python"}'

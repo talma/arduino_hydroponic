@@ -1,0 +1,51 @@
+name: Weekly Repo Health Check (Claude Agent)
+
+on:
+  schedule:
+    # Runs every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      owner:
+        description: "GitHub repo owner"
+        required: true
+        default: "anthropics"
+      repo:
+        description: "GitHub repo name"
+        required: true
+        default: "anthropic-sdk-python"
+
+jobs:
+  health-check:
+    name: Run GitHub Repo Health Agent
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r scheduled-agents/requirements.txt
+
+      - name: Run repo health agent
+        working-directory: scheduled-agents/agents
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OWNER="${{ github.event.inputs.owner || 'anthropics' }}"
+          REPO="${{ github.event.inputs.repo || 'anthropic-sdk-python' }}"
+          python data_processor.py gh "$OWNER" "$REPO"
+
+      - name: Upload health report
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-health-${{ github.run_id }}
+          path: scheduled-agents/agents/outputs/
+          retention-days: 30

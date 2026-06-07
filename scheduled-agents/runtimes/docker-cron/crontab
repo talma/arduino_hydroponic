@@ -1,0 +1,6 @@
+# Claude Scheduled Agent Crontab
+# Every day at 08:00 UTC — HN digest
+0 8 * * * cd /app/agents && python data_processor.py hn >> /var/log/agent.log 2>&1
+
+# Every Monday at 09:00 UTC — repo health check
+0 9 * * 1 cd /app/agents && python data_processor.py gh anthropics anthropic-sdk-python >> /var/log/agent.log 2>&1

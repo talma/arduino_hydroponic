@@ -1,0 +1,14 @@
+services:
+  claude-agent:
+    build:
+      context: ../..          # repo root so COPY paths resolve
+      dockerfile: runtimes/docker-cron/Dockerfile
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+    volumes:
+      - agent-outputs:/app/agents/outputs
+    restart: unless-stopped
+
+volumes:
+  agent-outputs:
